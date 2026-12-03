@@ -1,7 +1,8 @@
 import { ArrowUpRight, Check, Lock } from "lucide-react";
 import type { GameSave } from "@/shared/types";
-import { hasFinding, isOpen } from "../model/game";
-import { rooms } from "../model/rooms";
+import { PLATES } from "@/features/plates/model/cases";
+import { hasEvidence, isOpen } from "../model/game";
+
 export function RoomMap({
   game,
   onSelect,
@@ -14,24 +15,24 @@ export function RoomMap({
       <div className="section-heading">
         <h2>档案室</h2>
         <span>
-          {game.findings.length} / {rooms.length} 枚印记
+          {game.evidence.length} / {PLATES.length} 枚印记
         </span>
       </div>
-      {rooms.map((room) => {
-        const open = isOpen(game, room.id);
-        const done = hasFinding(game, room.id);
+      {PLATES.map((plate) => {
+        const open = isOpen(game, plate.id);
+        const done = hasEvidence(game, plate.id);
         return (
           <button
-            key={room.id}
-            onClick={() => onSelect(room.id)}
+            key={plate.id}
+            onClick={() => onSelect(plate.id)}
             disabled={!open}
-            aria-current={room.id === game.active ? "step" : undefined}
+            aria-current={plate.id === game.active ? "step" : undefined}
             className="room-row"
           >
-            <span className="room-no">{room.code}</span>
+            <span className="room-no">{plate.code}</span>
             <span className="room-text">
-              <strong>{room.name}</strong>
-              <small>{room.material}</small>
+              <strong>{plate.name}</strong>
+              <small>{plate.material}</small>
             </span>
             {done ? (
               <Check size={17} aria-label="已采证" />

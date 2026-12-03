@@ -1,11 +1,12 @@
-export { getRoom, rooms } from "./model/rooms";
+export { PLATES, getPlate } from "@/features/plates/model/cases";
 export {
   freshRun,
+  freshGame,
   isOpen,
-  hasFinding,
+  hasEvidence,
   currentRun,
   updateRun,
-  collect,
+  addEvidence,
 } from "./model/game";
 export { loadGame, saveGame } from "./lib/storage";
 export { RoomMap } from "./ui/RoomMap";

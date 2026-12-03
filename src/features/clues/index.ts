@@ -1,2 +1,4 @@
 export { Readout } from "./ui/Readout";
-export { inspect, scan } from "./model/read";
+export { liveMetrics, liveVerdict, collectEvidence } from "./model/read";
+export { describeDetails, framingNote } from "./lib/details";
+export { hintFor } from "./lib/hints";

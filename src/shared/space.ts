@@ -1,10 +1,12 @@
 import type { Point, Viewport } from "./types";
+
 export const WORLD = { width: 960, height: 600 };
 export const PLATE = { x: 150, y: 97, width: 660, height: 408 };
-export const FILTER = { width: 480, height: 308 };
+
 export function clamp(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(value, max));
+  return Math.max(min, Math.min(max, value));
 }
+
 export function viewport(
   width: number,
   height: number,
@@ -19,12 +21,14 @@ export function viewport(
     y: (height - WORLD.height * scale) / 2,
   };
 }
+
 export function toWorld(point: Point, view: Viewport): Point {
   return {
     x: (point.x - view.x) / view.scale,
     y: (point.y - view.y) / view.scale,
   };
 }
+
 export function inside(
   point: Point,
   rect: { x: number; y: number; width: number; height: number },

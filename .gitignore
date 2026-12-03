@@ -9,3 +9,6 @@ node_modules/
 .env.*
 !.env.example
 !.env.sample
+
+# 测试打包产物
+tests/.*.mjs

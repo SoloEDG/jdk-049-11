@@ -1,29 +1,51 @@
-import type { Finding, GameSave, RoomRun } from "@/shared/types";
-import { getRoom, rooms } from "./rooms";
-export function freshRun(id: string): RoomRun {
-  return { pose: { ...getRoom(id).initial }, rail: 0, hints: 0 };
-}
-export function freshGame(): GameSave {
-  return { active: rooms[0].id, rooms: {}, findings: [] };
-}
-export function hasFinding(game: GameSave, id: string) {
-  return game.findings.some((f) => f.roomId === id);
-}
-export function isOpen(game: GameSave, id: string) {
-  const index = rooms.findIndex((room) => room.id === id);
-  return index === 0 || (index > 0 && hasFinding(game, rooms[index - 1].id));
-}
-export function currentRun(game: GameSave): RoomRun {
-  return game.rooms[game.active] ?? freshRun(game.active);
-}
-export function updateRun(game: GameSave, patch: Partial<RoomRun>): GameSave {
+import type { Evidence, GameSave, RunState } from "@/shared/types";
+import { PLATES, getPlate } from "@/features/plates/model/cases";
+
+export function freshRun(id: string): RunState {
+  const plate = getPlate(id);
   return {
-    ...game,
-    rooms: { ...game.rooms, [game.active]: { ...currentRun(game), ...patch } },
+    focus: plate.focus.default,
+    aperture: "wide",
+    mode: "combined",
+    zoom: 1,
+    hints: 0,
+    shots: [],
   };
 }
-export function collect(game: GameSave, finding: Finding): GameSave {
-  if (finding.roomId !== game.active || hasFinding(game, finding.roomId))
+
+export function freshGame(): GameSave {
+  return { active: PLATES[0].id, runs: {}, evidence: [] };
+}
+
+export function hasEvidence(game: GameSave, id: string): boolean {
+  return game.evidence.some((e) => e.caseId === id);
+}
+
+export function isOpen(game: GameSave, id: string): boolean {
+  const index = PLATES.findIndex((p) => p.id === id);
+  return index === 0 || (index > 0 && hasEvidence(game, PLATES[index - 1].id));
+}
+
+export function currentRun(game: GameSave): RunState {
+  return game.runs[game.active] ?? freshRun(game.active);
+}
+
+export function updateRun(game: GameSave, patch: Partial<RunState>): GameSave {
+  return {
+    ...game,
+    runs: {
+      ...game.runs,
+      [game.active]: { ...currentRun(game), ...patch },
+    },
+  };
+}
+
+export function addEvidence(game: GameSave, evidence: Evidence): GameSave {
+  if (
+    evidence.caseId !== game.active ||
+    hasEvidence(game, evidence.caseId)
+  ) {
     return game;
-  return { ...game, findings: [...game.findings, finding] };
+  }
+  return { ...game, evidence: [...game.evidence, evidence] };
 }

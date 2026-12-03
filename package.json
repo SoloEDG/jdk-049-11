@@ -7,7 +7,10 @@
     "dev": "vite --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "test:optics": "esbuild tests/optics.test.ts --bundle --platform=node --format=esm --alias:@=./src --outfile=tests/.optics.test.mjs && node tests/.optics.test.mjs",
+    "test:render": "esbuild tests/render.test.ts --bundle --platform=node --format=esm --alias:@=./src --outfile=tests/.render.test.mjs && node tests/.render.test.mjs",
+    "test": "npm run test:optics && npm run test:render"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

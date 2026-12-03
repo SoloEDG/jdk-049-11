@@ -1,66 +1,84 @@
 import { useEffect, useState } from "react";
-import type { LayerMode, Point, Pose } from "@/shared/types";
+import type { ApertureId, Point, ViewMode } from "@/shared/types";
 import {
+  addEvidence,
   currentRun,
-  getRoom,
-  hasFinding,
+  freshRun,
+  getPlate,
+  hasEvidence,
   isOpen,
   loadGame,
   saveGame,
   updateRun,
-  collect,
-  freshRun,
 } from "@/features/progress";
-import { inspect, scan } from "@/features/clues";
-import { validDetent } from "@/features/mechanism";
+import { collectEvidence } from "@/features/clues";
+import { makeShot } from "@/features/controls";
+
 export function useGame() {
   const [game, setGame] = useState(loadGame);
-  const [mode, setMode] = useState<LayerMode>("combined");
-  const [zoom, setZoom] = useState(1);
   const [saved, setSaved] = useState(true);
-  const room = getRoom(game.active);
+  const [error, setError] = useState<string | null>(null);
+  const plate = getPlate(game.active);
   const run = currentRun(game);
-  const reading = inspect(room, run, mode);
-  const collected = hasFinding(game, room.id);
+  const collected = hasEvidence(game, plate.id);
+
   useEffect(() => {
     setSaved(saveGame(game));
   }, [game]);
+
+  useEffect(() => {
+    if (!error) return;
+    const t = window.setTimeout(() => setError(null), 4200);
+    return () => window.clearTimeout(t);
+  }, [error]);
+
   const select = (id: string) => {
     if (!isOpen(game, id)) return;
     setGame((prev) => ({ ...prev, active: id }));
-    setMode("combined");
-    setZoom(1);
+    setError(null);
   };
-  const pose = (value: Pose) =>
-    setGame((prev) => updateRun(prev, { pose: value }));
-  const setRail = (rail: number) => {
-    if (validDetent(rail)) setGame((prev) => updateRun(prev, { rail }));
-  };
-  const onScan = (point?: Point) =>
+  const patch = (p: Parameters<typeof updateRun>[1]) =>
+    setGame((prev) => updateRun(prev, p));
+
+  const onCollect = (point?: Point) =>
     setGame((prev) => {
-      const finding = scan(getRoom(prev.active), currentRun(prev), mode, point);
-      return finding ? collect(prev, finding) : prev;
+      const active = getPlate(prev.active);
+      const result = collectEvidence(active, currentRun(prev), point);
+      if ("error" in result) {
+        setError(result.error);
+        return prev;
+      }
+      setError(null);
+      return addEvidence(prev, result);
     });
+
   return {
     game,
-    mode,
-    setMode,
-    zoom,
-    setZoom,
     saved,
-    room,
+    error,
+    plate,
     run,
-    reading,
     collected,
     select,
-    pose,
-    setRail,
-    onScan,
+    setFocus: (focus: number) => patch({ focus }),
+    setAperture: (aperture: ApertureId) => patch({ aperture }),
+    setMode: (mode: ViewMode) => patch({ mode }),
+    setZoom: (zoom: number) => patch({ zoom }),
+    addShot: () =>
+      setGame((prev) =>
+        updateRun(prev, {
+          shots: [...currentRun(prev).shots, makeShot(plate, currentRun(prev))],
+        }),
+      ),
+    clearShots: () => patch({ shots: [] }),
     reset: () =>
-      setGame((prev) => updateRun(prev, { pose: freshRun(prev.active).pose })),
+      setGame((prev) =>
+        updateRun(prev, { ...freshRun(prev.active), hints: currentRun(prev).hints }),
+      ),
     hint: () =>
       setGame((prev) =>
         updateRun(prev, { hints: Math.min(3, currentRun(prev).hints + 1) }),
       ),
+    onCollect,
   };
 }

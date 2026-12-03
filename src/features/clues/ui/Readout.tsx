@@ -1,52 +1,95 @@
-import { CircleHelp, Crosshair, Check } from "lucide-react";
-import type { Room } from "@/shared/types";
-import { hintFor } from "../lib/hints";
-interface Props {
-  room: Room;
-  hints: number;
-  ready: boolean;
-  collected: boolean;
-  quality: number;
-  onScan: () => void;
-  onHint: () => void;
-}
+import { CircleHelp, Crosshair, ScanSearch } from "lucide-react";
+import type { PlateCase, RunState } from "@/shared/types";
+import { APERTURES } from "@/features/optics";
+import { framingNote, hintFor, liveVerdict } from "@/features/clues";
+
 export function Readout({
-  room,
-  hints,
-  ready,
+  plate,
+  run,
   collected,
-  quality,
-  onScan,
+  onCollect,
   onHint,
-}: Props) {
-  const hint = hintFor(room, hints);
+}: {
+  plate: PlateCase;
+  run: RunState;
+  collected: boolean;
+  onCollect: () => void;
+  onHint: () => void;
+}) {
+  const { m, withShots, details } = liveVerdict(plate, run);
+  const hint = hintFor(plate, run.hints);
+  const verdictClass =
+    withShots.verdict === "virtual-composite"
+      ? "bad"
+      : withShots.collectable
+        ? "good"
+        : "warn";
   return (
     <section className="control-section readout">
       <div className="section-heading">
         <h2>
-          <Crosshair size={17} /> 隐藏信息
+          <ScanSearch size={17} /> 实时验证
         </h2>
-        <span>{collected ? "已收录" : ready ? "可辨识" : "未校合"}</span>
+        <span>{APERTURES[run.aperture].fStop}</span>
       </div>
-      <div className="meter">
-        <meter min="0" max="100" value={quality} aria-label="校合度" />
-        <output>{quality}%</output>
+
+      <div className={`verdict-badge ${verdictClass}`}>
+        <Crosshair size={15} /> {withShots.label}
       </div>
+      <p className="verdict-reason">{withShots.reason}</p>
+
+      <div className="sharp-bars">
+        {(
+          [
+            { name: "前层", value: m.front.sharp, depth: plate.layers.front.depth },
+            { name: "后层", value: m.back.sharp, depth: plate.layers.back.depth },
+          ] as const
+        ).map((b) => (
+          <div className="sharp-row" key={b.name}>
+            <span>
+              {b.name}
+              <small>{b.depth}mm</small>
+            </span>
+            <div className="bar">
+              <i style={{ width: `${Math.round(b.value * 100)}%` }} />
+            </div>
+            <output>{Math.round(b.value * 100)}%</output>
+          </div>
+        ))}
+      </div>
+
+      <DepthTrack plate={plate} focus={run.focus} />
+
+      <ul className="detail-list">
+        {details.map((d) => (
+          <li key={d.key} data-level={d.level}>
+            {d.text}
+          </li>
+        ))}
+      </ul>
+
+      <p className="framing-note">{framingNote(run.zoom)}</p>
+      {withShots.reshootHint && (
+        <p className="reshoot-hint" role="status">
+          补拍建议：{withShots.reshootHint}
+        </p>
+      )}
+
       <div className="scan-actions">
         <button
           className="scan-button"
-          onClick={onScan}
-          disabled={collected || !ready}
+          onClick={onCollect}
+          disabled={collected || !withShots.collectable}
         >
-          {collected ? <Check size={16} /> : <Crosshair size={16} />}{" "}
-          {collected ? "采证完成" : "采集印记"}
+          <Crosshair size={16} />{" "}
+          {collected ? "证据已入档" : "采集定层印记"}
         </button>
         <button
           className="icon-button"
           onClick={onHint}
           title="查看提示"
           aria-label="查看提示"
-          disabled={hints >= 3}
+          disabled={run.hints >= 3}
         >
           <CircleHelp size={20} />
         </button>
@@ -57,5 +100,29 @@ export function Readout({
         </p>
       )}
     </section>
+  );
+}
+
+function DepthTrack({
+  plate,
+  focus,
+}: {
+  plate: PlateCase;
+  focus: number;
+}) {
+  const min = plate.focus.min;
+  const max = plate.focus.max;
+  const pos = (v: number) => `${((v - min) / (max - min)) * 100}%`;
+  return (
+    <div className="depth-track" aria-label="光路侧视">
+      <div className="depth-line" />
+      <span className="depth-layer front" style={{ left: pos(plate.layers.front.depth) }}>
+        前
+      </span>
+      <span className="depth-layer back" style={{ left: pos(plate.layers.back.depth) }}>
+        后
+      </span>
+      <span className="depth-focus" style={{ left: pos(focus) }} title="当前焦位" />
+    </div>
   );
 }
